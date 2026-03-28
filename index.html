@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vérificateur Effet Noyau — RPA 2024</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #F0F5FF;
+  --surface: #ffffff;
+  --surface2: #f5f8ff;
+  --surface3: #eef3ff;
+
+  --border: #e3e9f5;
+  --border2: #d6e0f5;
+
+  --accent: #1a66ff;
+  --accent2: #4c8dff;
+  --glow: rgba(26,102,255,0.12);
+
+  --success: #10b981;
+  --danger: #ef4444;
+  --warn: #f59e0b;
+
+  --text: #0f172a;
+  --muted: #6b7280;
+  --muted2: #94a3b8;
+
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --display: 'Syne', sans-serif;
+}
+
+body {
+  background: #F0F5FF;
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(26,102,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26,102,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── HEADER ── */
+header {
+  margin-bottom: 56px;
+  position: relative;
+}
+.header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent2);
+  border: 1px solid var(--border2);
+  padding: 6px 14px;
+  border-radius: 2px;
+  margin-bottom: 24px;
+  background: rgba(59,130,246,0.06);
+}
+.header-badge::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+h1 {
+  font-family: var(--display);
+  font-size: clamp(36px, 6vw, 68px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -2px;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+h1 em {
+  font-style: normal;
+  color: transparent;
+  background: linear-gradient(135deg, #1a66ff, #6aa3ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.subtitle {
+  font-size: 13px;
+  color: var(--muted2);
+  line-height: 1.8;
+  max-width: 600px;
+  font-weight: 300;
+}
+
+/* ── SECTION LABELS ── */
+.sec { margin-bottom: 32px; }
+.sec-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sec-label::before { content: '//'; opacity: 0.5; }
+.sec-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── COLUMN-BY-COLUMN IMPORT ── */
+.col-import-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.col-import-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.2s;
+}
+.col-import-header:hover { background: var(--surface2); }
+.col-import-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.col-import-icon {
+  width: 40px; height: 40px;
+  border-radius: 8px;
+  background: var(--glow);
+  border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.col-import-title { font-family: var(--display); font-weight: 700; font-size: 15px; }
+.col-import-sub { font-size: 11px; color: var(--muted2); margin-top: 2px; }
+.col-import-toggle {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  transition: transform 0.3s;
+}
+.col-import-toggle.open { transform: rotate(180deg); }
+
+.col-import-body { display: none; padding: 24px; }
+.col-import-body.open { display: block; }
+
+.col-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.col-tab {
+  flex: 0 0 auto;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted2);
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  position: relative;
+  overflow: visible;
+  padding-right: 26px;
+}
+.col-tab:hover { border-color: var(--border2); color: var(--text); }
+.col-tab.active {
+  background: var(--glow);
+  border-color: var(--accent);
+  color: var(--accent2);
+}
+.col-tab.done::after {
+  content: '✓';
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 16px;
+  height: 16px;
+  background: var(--success);
+  color: #fff;
+  border-radius: 50%;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px #F0F5FF;
+}
+
+.col-paste-area { display: none; }
+.col-paste-area.active { display: block; }
+
+.col-paste-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.col-paste-info-icon { font-size: 20px; margin-top: 2px; }
+.col-paste-info-text { font-size: 12px; color: var(--muted2); line-height: 1.7; }
+.col-paste-info-name {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--accent2);
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.col-paste-textarea {
+  width: 100%;
+  min-height: 160px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 14px;
+  border-radius: 8px;
+  resize: vertical;
+  line-height: 1.8;
+  transition: border-color 0.2s;
+}
+.col-paste-textarea:focus { outline: none; border-color: var(--accent); }
+.col-paste-textarea::placeholder { color: var(--muted); }
+
+.col-paste-preview {
+  margin-top: 12px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  min-height: 20px;
+  transition: color 0.2s;
+}
+.col-paste-preview.has-data { color: var(--success); }
+
+.col-nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.col-nav-btns { display: flex; gap: 10px; }
+.btn-prev, .btn-next {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 10px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-prev:hover { border-color: var(--border2); }
+.btn-next {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn-next:hover { background: #1552cc; }
+.btn-apply {
+  background: linear-gradient(135deg, #10b981, #059669);
+  border: none;
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+}
+.btn-apply:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(16,185,129,0.3); }
+
+.col-progress {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+.col-progress-step {
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--border);
+  transition: background 0.3s;
+}
+.col-progress-step.done { background: var(--success); }
+.col-progress-step.active { background: var(--accent); }
+
+.legacy-paste {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.legacy-paste summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  padding: 8px 0;
+  transition: color 0.2s;
+}
+.legacy-paste summary:hover { color: var(--muted2); }
+.legacy-paste-area { margin-top: 12px; }
+.legacy-paste-cols {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  line-height: 2.2;
+}
+.legacy-paste-cols span {
+  display: inline-block;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 8px;
+  margin: 2px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.legacy-textarea {
+  width: 100%;
+  min-height: 120px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 12px;
+  border-radius: 8px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.legacy-textarea:focus { outline: none; border-color: var(--accent); }
+.legacy-actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.btn-legacy-import {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 24px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.btn-legacy-import:hover { background: #2563eb; }
+.btn-legacy-clear {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  padding: 10px 16px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.btn-legacy-clear:hover { border-color: var(--danger); color: var(--danger); }
+.paste-status {
+  font-size: 11px;
+  font-family: var(--mono);
+  display: none;
+}
+
+/* ── TABLE ── */
+.tbl-wrap {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+table.input-tbl { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 900px; }
+table.input-tbl th {
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 12px 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  font-weight: 500;
+}
+table.input-tbl th.left { text-align: left; padding-left: 16px; }
+table.input-tbl th small { font-size: 9px; display: block; color: var(--muted); opacity: 0.7; margin-top: 2px; }
+table.input-tbl td { padding: 4px 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.input-tbl tr:last-child td { border-bottom: none; }
+table.input-tbl tr:hover td { background: rgba(59,130,246,0.02); }
+
+input.cell {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 8px 6px;
+  border-radius: 4px;
+  width: 100%;
+  min-width: 90px;
+  text-align: center;
+  transition: border-color 0.2s, background 0.2s;
+}
+input.cell::-webkit-outer-spin-button, input.cell::-webkit-inner-spin-button { display: none; }
+input.cell:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(26,102,255,0.15); background: var(--surface3); }
+input.cell.flash { animation: cellFlash 0.8s ease; }
+@keyframes cellFlash {
+  0%,100% { background: var(--surface2); }
+  40% { background: rgba(59,130,246,0.15); border-color: var(--accent); }
+}
+
+input.name-cell {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  color: var(--accent2);
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 8px;
+  width: 100%;
+  min-width: 100px;
+}
+input.name-cell:focus { outline: none; border-bottom-color: var(--accent); }
+
+.btn-remove {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+.btn-remove:hover { color: var(--danger); background: rgba(239,68,68,0.1); }
+
+.tbl-footer { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.btn-add {
+  background: transparent;
+  border: 1px dashed var(--border2);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  padding: 10px 24px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+.btn-add:hover { border-color: var(--accent); color: var(--accent); }
+.btn-clear-all {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  padding: 10px 18px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+.btn-clear-all:hover { border-color: var(--danger); color: var(--danger); }
+
+/* ── CALCULATE BUTTON ── */
+.btn-calc {
+  width: 100%;
+  padding: 20px;
+  background: linear-gradient(135deg, #1a66ff 0%, #4c8dff 100%);
+  border: none;
+  color: #fff;
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  border-radius: 10px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+  margin-top: 8px;
+  box-shadow: 0 6px 24px rgba(26,102,255,0.25);
+}
+.btn-calc::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #1552cc, #3b7bff);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.btn-calc:hover::before { opacity: 1; }
+.btn-calc:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(59,130,246,0.35); }
+.btn-calc span { position: relative; z-index: 1; }
+
+/* ── RESULTS ── */
+#enc-results { display: none; }
+.results-appear { animation: resultsIn 0.5s ease forwards; }
+@keyframes resultsIn { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+
+/* Max value cards */
+.maxvals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.maxval-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.maxval-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.maxval-card.ok::after { background: var(--success); }
+.maxval-card.fail::after { background: var(--danger); }
+.mv-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+.mv-num { font-family: var(--display); font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.mv-limit { font-size: 9px; color: var(--muted); font-family: var(--mono); }
+.mv-status { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 1px; margin-top: 8px; }
+
+/* Conclusion cards */
+.concls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+.concl-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+.concl-title { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+.concl-text { font-size: 13px; font-weight: 500; line-height: 1.5; }
+
+/* Verdict */
+.verdict {
+  border-radius: 12px;
+  padding: 28px 32px;
+  border: 1px solid;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.verdict.ok { background: rgba(16,185,129,0.06); border-color: rgba(16,185,129,0.3); }
+.verdict.fail { background: rgba(239,68,68,0.06); border-color: rgba(239,68,68,0.3); }
+.v-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 3px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.verdict.ok .v-badge { background: rgba(16,185,129,0.15); color: var(--success); }
+.verdict.fail .v-badge { background: rgba(239,68,68,0.15); color: var(--danger); }
+.v-title { font-family: var(--display); font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.v-desc { font-size: 13px; color: var(--muted2); line-height: 1.7; }
+
+.note-box {
+  font-size: 12px;
+  color: var(--muted2);
+  line-height: 1.8;
+  padding: 14px 18px;
+  background: var(--surface);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 12px;
+}
+
+.btn-reset {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted2);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 12px 24px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 16px;
+  transition: all 0.2s;
+}
+.btn-reset:hover { border-color: var(--accent); color: var(--accent2); }
+
+/* ── DETAILS TOGGLE (pour les ingénieurs curieux) ── */
+.details-toggle {
+  margin-top: 8px;
+}
+.details-toggle summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  padding: 10px 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.2s;
+  user-select: none;
+}
+.details-toggle summary::-webkit-details-marker { display: none; }
+.details-toggle summary::before { content: '▸'; transition: transform 0.2s; }
+.details-toggle[open] summary::before { transform: rotate(90deg); }
+.details-toggle summary:hover { color: var(--accent2); }
+.details-inner {
+  padding-top: 16px;
+}
+
+table.out-tbl { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 700px; }
+table.out-tbl th {
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 10px 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+table.out-tbl th.left { text-align: left; padding-left: 16px; }
+table.out-tbl td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+table.out-tbl tr:last-child td { border-bottom: none; }
+table.out-tbl tr:hover td { background: rgba(59,130,246,0.03); }
+.story-cell {
+  color: var(--accent2) !important;
+  font-family: var(--display) !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  text-align: left !important;
+  padding-left: 16px !important;
+}
+.val-ok { color: var(--success); font-weight: 600; }
+.val-fail { color: var(--danger); font-weight: 600; }
+
+@media(max-width:700px) {
+  .maxvals { grid-template-columns: 1fr 1fr; }
+  .concls { grid-template-columns: 1fr; }
+  .col-tabs { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="header-badge">RPA 2024 — Éq. 3.24 &amp; 3.25 // Système 6</div>
+    <h1>Vérificateur<br><em>Effet Noyau</em></h1>
+    <p class="subtitle">Importez vos données depuis ETABS colonne par colonne, ou collez tout d'un coup. Les calculs sont entièrement automatiques.</p>
+  </header>
+
+  <!-- IMPORT SECTION -->
+  <div class="sec">
+    <div class="sec-label">Import depuis ETABS</div>
+    <div class="col-import-panel">
+      <div class="col-import-header" id="import-toggle">
+        <div class="col-import-header-left">
+          <div class="col-import-icon">📋</div>
+          <div>
+            <div class="col-import-title">Import colonne par colonne</div>
+            <div class="col-import-sub">Collez chaque colonne séparément — plus simple, moins d'erreurs</div>
+          </div>
+        </div>
+        <div class="col-import-toggle" id="import-toggle-arrow">▼</div>
+      </div>
+
+      <div class="col-import-body" id="import-body">
+        <div class="col-progress" id="col-progress"></div>
+        <div class="col-tabs" id="col-tabs"></div>
+        <div id="col-paste-areas"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+          <button class="btn-apply" id="btn-apply-cols">✓ Générer le tableau</button>
+        </div>
+        <details class="legacy-paste">
+          <summary>▸ Import alternatif — tout coller d'un seul bloc</summary>
+          <div class="legacy-paste-area">
+            <div class="legacy-paste-cols">
+              Ordre : <span>Story</span><span>Masse (kg)</span><span>MMS (t·m²)</span><span>dx,G,i (mm)</span><span>θxi (rad)</span><span>dy,G,i (mm)</span><span>θyi (rad)</span><span>θzi (rad)</span>
+            </div>
+            <textarea class="legacy-textarea" id="legacy-paste-input" placeholder="Collez vos données ETABS / Excel ici (séparées par tabulations)&#10;&#10;Terrasse	248025	13687.6	12239	0.078	10955	-0.21	0.1604"></textarea>
+            <div class="legacy-actions">
+              <button class="btn-legacy-import" id="btn-legacy-import">⇩ Importer</button>
+              <button class="btn-legacy-clear" id="btn-legacy-clear">Effacer</button>
+              <span class="paste-status" id="paste-status-msg"></span>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- INPUT TABLE -->
+  <div class="sec">
+    <div class="sec-label">Données par niveau</div>
+    <div class="tbl-wrap">
+      <table class="input-tbl" id="input-table">
+        <thead>
+          <tr>
+            <th class="left">Story</th>
+            <th>Masse<small>(kg)</small></th>
+            <th>MMS<small>(t·m²)</small></th>
+            <th>dx,G,i<small>(mm)</small></th>
+            <th>θxi<small>(rad)</small></th>
+            <th>dy,G,i<small>(mm)</small></th>
+            <th>θyi<small>(rad)</small></th>
+            <th>θzi<small>(rad)</small></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="input-body"></tbody>
+      </table>
+    </div>
+    <div class="tbl-footer">
+      <button class="btn-add" id="btn-add">+ Niveau</button>
+      <button class="btn-clear-all" id="btn-clear-all">🗑 Tout effacer</button>
+    </div>
+  </div>
+
+  <button class="btn-calc" id="btn-calc"><span>▶  CALCULER ET VÉRIFIER L'EFFET NOYAU</span></button>
+
+  <!-- RESULTS -->
+  <div id="enc-results">
+    <div style="height:48px"></div>
+
+    <!-- Valeurs maximales -->
+    <div class="sec">
+      <div class="sec-label">Valeurs maximales</div>
+      <div class="maxvals" id="maxvals-grid"></div>
+    </div>
+
+    <!-- Conclusions réglementaires -->
+    <div class="sec">
+      <div class="sec-label">Conclusions réglementaires</div>
+      <div class="concls" id="concls-grid"></div>
+    </div>
+
+    <!-- Verdict final -->
+    <div class="sec">
+      <div class="sec-label">Verdict final</div>
+      <div id="verdict-box"></div>
+      <div class="note-box" id="note-box"></div>
+    </div>
+
+    <!-- Détails de calcul (repliés par défaut) -->
+    <details class="details-toggle">
+      <summary>Détails de calcul intermédiaire</summary>
+      <div class="details-inner">
+        <div class="sec">
+          <div class="sec-label">Valeurs calculées intermédiaires</div>
+          <div class="tbl-wrap">
+            <table class="out-tbl">
+              <thead><tr>
+                <th class="left">Story</th>
+                <th>Δdx,G,i<br>(mm)</th><th>Δθxi<br>(rad)</th>
+                <th>Δdy,G,i<br>(mm)</th><th>Δθyi<br>(rad)</th><th>Δθzi<br>(rad)</th>
+                <th>e₀x,i<br>(m)</th><th>e₀y,i<br>(m)</th>
+                <th>Δdx,C,i<br>(mm)</th><th>Δdy,C,i<br>(mm)</th>
+                <th>Ls<br>(m)</th><th>rx,i<br>(m)</th><th>ry,i<br>(m)</th>
+              </tr></thead>
+              <tbody id="inter-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-label">Ratios de vérification</div>
+          <div class="tbl-wrap">
+            <table class="out-tbl">
+              <thead><tr>
+                <th class="left">Story</th>
+                <th>|e₀x|/0.3·rx</th><th>|e₀y|/0.3·ry</th>
+                <th>Ls/rx</th><th>Ls/ry</th>
+              </tr></thead>
+              <tbody id="ratio-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <button class="btn-reset" id="btn-reset">↺ Nouvelle vérification</button>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var COLS = [
+    { id: 'story', label: 'Story', unit: '', desc: 'Noms des niveaux (un par ligne)', placeholder: 'Terrasse\n3ème\n2ème\n1er\nMezzanine', icon: '🏢', isText: true },
+    { id: 'mass',  label: 'Masse', unit: 'kg', desc: 'Masse de chaque niveau (kg)', placeholder: '248025\n277076\n278917\n282298\n132221', icon: '⚖️', isText: false },
+    { id: 'mms',   label: 'MMS', unit: 't·m²', desc: 'Moment d\'inertie de masse (t·m²)', placeholder: '13687.6\n16476.6\n16516.1\n15541.4\n3329.6', icon: '🔄', isText: false },
+    { id: 'dx',    label: 'dx,G,i', unit: 'mm', desc: 'Déplacement en X du centre de masse (mm)', placeholder: '12239\n9510.1\n6298.9\n2850\n867.68', icon: '↔️', isText: false },
+    { id: 'thx',   label: 'θxi', unit: 'rad', desc: 'Rotation autour de X (rad)', placeholder: '0.078\n0.06\n0.037\n0.007\n-0.0008', icon: '↻', isText: false },
+    { id: 'dy',    label: 'dy,G,i', unit: 'mm', desc: 'Déplacement en Y du centre de masse (mm)', placeholder: '10955\n8482.9\n5608.1\n2592.8\n831.46', icon: '↕️', isText: false },
+    { id: 'thy',   label: 'θyi', unit: 'rad', desc: 'Rotation autour de Y (rad)', placeholder: '-0.21\n-0.146\n-0.082\n-0.028\n-0.005', icon: '↺', isText: false },
+    { id: 'thz',   label: 'θzi', unit: 'rad', desc: 'Rotation autour de Z (rad)', placeholder: '0.1604\n0.1238\n0.0814\n0.037\n0.0117', icon: '⟳', isText: false },
+  ];
+
+  var rowCount = 0;
+  var activeCol = 0;
+  var colData = {};
+  COLS.forEach(function(c) { colData[c.id] = []; });
+
+  var importToggle = document.getElementById('import-toggle');
+  var importBody   = document.getElementById('import-body');
+  var importArrow  = document.getElementById('import-toggle-arrow');
+  var colTabsCont  = document.getElementById('col-tabs');
+  var colAreasCont = document.getElementById('col-paste-areas');
+  var progressCont = document.getElementById('col-progress');
+  var inputBody    = document.getElementById('input-body');
+
+  function buildColUI() {
+    COLS.forEach(function(c, idx) {
+      var step = document.createElement('div');
+      step.className = 'col-progress-step';
+      step.id = 'progress-' + idx;
+      progressCont.appendChild(step);
+    });
+    COLS.forEach(function(c, idx) {
+      var tab = document.createElement('button');
+      tab.className = 'col-tab' + (idx === 0 ? ' active' : '');
+      tab.id = 'tab-' + idx;
+      tab.textContent = c.label + (c.unit ? ' (' + c.unit + ')' : '');
+      tab.addEventListener('click', function() { setActiveCol(idx); });
+      colTabsCont.appendChild(tab);
+
+      var area = document.createElement('div');
+      area.className = 'col-paste-area' + (idx === 0 ? ' active' : '');
+      area.id = 'area-' + idx;
+      area.innerHTML =
+        '<div class="col-paste-info">' +
+          '<div class="col-paste-info-icon">' + c.icon + '</div>' +
+          '<div>' +
+            '<div class="col-paste-info-name">' + c.label + (c.unit ? ' — ' + c.unit : '') + '</div>' +
+            '<div class="col-paste-info-text">' + c.desc + '<br>Copiez la colonne depuis ETABS/Excel et collez-la ci-dessous (une valeur par ligne).</div>' +
+          '</div>' +
+        '</div>' +
+        '<textarea class="col-paste-textarea" id="ta-' + c.id + '" placeholder="' + c.placeholder + '"></textarea>' +
+        '<div class="col-paste-preview" id="prev-' + c.id + '"></div>' +
+        '<div class="col-nav">' +
+          '<div class="col-nav-btns">' +
+            (idx > 0 ? '<button class="btn-prev" data-idx="' + (idx-1) + '">← Précédent</button>' : '') +
+            (idx < COLS.length-1 ? '<button class="btn-next" data-idx="' + (idx+1) + '">Suivant →</button>' : '') +
+          '</div>' +
+        '</div>';
+      colAreasCont.appendChild(area);
+
+      var ta = area.querySelector('textarea');
+      ta.addEventListener('input', function() { updatePreview(c.id, idx); });
+    });
+
+    document.querySelectorAll('.btn-prev, .btn-next').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        setActiveCol(parseInt(this.getAttribute('data-idx')));
+      });
+    });
+  }
+
+  function setActiveCol(idx) {
+    activeCol = idx;
+    COLS.forEach(function(c, i) {
+      document.getElementById('tab-' + i).classList.toggle('active', i === idx);
+      document.getElementById('area-' + i).classList.toggle('active', i === idx);
+    });
+    updateProgress();
+    var ta = document.getElementById('ta-' + COLS[idx].id);
+    if (ta) setTimeout(function(){ ta.focus(); }, 100);
+  }
+
+  function parseColText(text) {
+    return text.split(/\r?\n/).map(function(l){ return l.trim(); }).filter(function(l){ return l !== ''; });
+  }
+
+  function updatePreview(colId, idx) {
+    var ta   = document.getElementById('ta-' + colId);
+    var prev = document.getElementById('prev-' + colId);
+    var tab  = document.getElementById('tab-' + idx);
+    var vals = parseColText(ta.value);
+    colData[colId] = vals;
+    if (vals.length > 0) {
+      prev.className = 'col-paste-preview has-data';
+      prev.textContent = '✓ ' + vals.length + ' valeur' + (vals.length > 1 ? 's' : '') + ' détectée' + (vals.length > 1 ? 's' : '') + ' — Aperçu : ' + vals.slice(0,3).join(', ') + (vals.length > 3 ? ' …' : '');
+      tab.classList.add('done');
+    } else {
+      prev.className = 'col-paste-preview';
+      prev.textContent = '';
+      tab.classList.remove('done');
+    }
+    updateProgress();
+  }
+
+  function updateProgress() {
+    COLS.forEach(function(c, idx) {
+      var step = document.getElementById('progress-' + idx);
+      var vals = colData[c.id];
+      step.className = 'col-progress-step' +
+        (vals && vals.length > 0 ? ' done' : (idx === activeCol ? ' active' : ''));
+    });
+  }
+
+  document.getElementById('btn-apply-cols').addEventListener('click', function() {
+    var storyVals = colData['story'];
+    if (!storyVals || storyVals.length === 0) {
+      alert('Collez au moins les noms de niveaux (colonne Story) avant de générer le tableau.');
+      return;
+    }
+    var n = storyVals.length;
+    function getColArr(id) {
+      return (colData[id] && colData[id].length > 0) ? colData[id] : Array(n).fill('');
+    }
+    var massArr = getColArr('mass'), mmsArr = getColArr('mms');
+    var dxArr = getColArr('dx'), thxArr = getColArr('thx');
+    var dyArr = getColArr('dy'), thyArr = getColArr('thy'), thzArr = getColArr('thz');
+    inputBody.innerHTML = '';
+    rowCount = 0;
+    for (var i = 0; i < n; i++) {
+      addRow({ name: storyVals[i] || ('Story '+(i+1)), mass: massArr[i]||'', mms: mmsArr[i]||'',
+        dx: dxArr[i]||'', thx: thxArr[i]||'', dy: dyArr[i]||'', thy: thyArr[i]||'', thz: thzArr[i]||'' });
+    }
+    setTimeout(function() {
+      document.querySelectorAll('#input-body input.cell').forEach(function(el) {
+        el.classList.add('flash');
+        setTimeout(function(){ el.classList.remove('flash'); }, 1000);
+      });
+    }, 50);
+    importBody.classList.remove('open');
+    importArrow.textContent = '▼';
+    document.getElementById('input-table').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  importToggle.addEventListener('click', function() {
+    var open = importBody.classList.toggle('open');
+    importArrow.textContent = open ? '▲' : '▼';
+    importArrow.classList.toggle('open', open);
+    if (open) updateProgress();
+  });
+
+  document.getElementById('btn-legacy-import').addEventListener('click', function() {
+    var raw = document.getElementById('legacy-paste-input').value.trim();
+    if (!raw) return;
+    var lines = raw.split(/\r?\n/).filter(function(l){ return l.trim(); });
+    var parsed = [];
+    function parseFr(s) {
+      if (!s) return '';
+      var clean = s.trim().replace(/\s/g,'').replace(/,/g,'.');
+      var n = parseFloat(clean);
+      return isNaN(n) ? '' : clean;
+    }
+    lines.forEach(function(line) {
+      var cols = line.split(/\t/).map(function(c){ return c.trim(); });
+      if (cols.length < 2) return;
+      var first = cols[0].toLowerCase();
+      if (first === 'story' || first === 'étage' || first === 'niveau') return;
+      parsed.push({ name: cols[0], mass: parseFr(cols[1]), mms: parseFr(cols[2]),
+        dx: parseFr(cols[3]), thx: parseFr(cols[4]), dy: parseFr(cols[5]),
+        thy: parseFr(cols[6]), thz: parseFr(cols[7]) });
+    });
+    if (!parsed.length) { showStatus('✗ Aucune donnée reconnue.', 'var(--danger)'); return; }
+    inputBody.innerHTML = '';
+    rowCount = 0;
+    parsed.forEach(function(d){ addRow(d); });
+    showStatus('✓ ' + parsed.length + ' niveaux importés', 'var(--success)');
+    importBody.classList.remove('open');
+    importArrow.textContent = '▼';
+  });
+
+  document.getElementById('btn-legacy-clear').addEventListener('click', function() {
+    document.getElementById('legacy-paste-input').value = '';
+    document.getElementById('paste-status-msg').style.display = 'none';
+  });
+
+  function showStatus(msg, color) {
+    var el = document.getElementById('paste-status-msg');
+    el.textContent = msg; el.style.color = color; el.style.display = 'inline';
+    setTimeout(function(){ el.style.display = 'none'; }, 4000);
+  }
+
+  var defaultNames = ['Terrasse','5ème','4ème','3ème','2ème','1er','Mezzanine','RDC','PH'];
+
+  function addRow(d) {
+    d = d || {};
+    var i = rowCount++;
+    var name = d.name || defaultNames[i] || ('Story ' + (i+1));
+    var tr = document.createElement('tr');
+    tr.id = 'row-' + i;
+    function cell(id, val) {
+      var display = (val !== undefined && val !== null) ? String(val) : '';
+      return '<td><input class="cell" type="text" inputmode="decimal" id="' + id + '-' + i + '" value="' + display + '"></td>';
+    }
+    tr.innerHTML =
+      '<td><input class="name-cell" type="text" id="name-' + i + '" value="' + name + '"></td>' +
+      cell('mass',d.mass)+cell('mms',d.mms)+cell('dx',d.dx)+
+      cell('thx',d.thx)+cell('dy',d.dy)+cell('thy',d.thy)+cell('thz',d.thz)+
+      '<td><button class="btn-remove" data-row="' + i + '">✕</button></td>';
+    inputBody.appendChild(tr);
+    tr.querySelector('.btn-remove').addEventListener('click', function() {
+      var rowEl = document.getElementById('row-' + this.getAttribute('data-row'));
+      if (rowEl) rowEl.remove();
+    });
+  }
+
+  document.getElementById('btn-add').addEventListener('click', function() { addRow(); });
+  document.getElementById('btn-clear-all').addEventListener('click', function() {
+    if (confirm('Effacer tous les niveaux ?')) { inputBody.innerHTML = ''; rowCount = 0; }
+  });
+
+  function gv(id) {
+    var el = document.getElementById(id);
+    if (!el || el.value.trim() === '') return NaN;
+    return parseFloat(el.value.trim().replace(/,/g, '.'));
+  }
+  function f(v, dec) {
+    if (isNaN(v) || !isFinite(v)) return '—';
+    return v.toFixed(dec !== undefined ? dec : 6);
+  }
+  function vc(v) {
+    if (isNaN(v) || !isFinite(v)) return '';
+    return Math.abs(v) <= 1 ? 'val-ok' : 'val-fail';
+  }
+
+  document.getElementById('btn-calc').addEventListener('click', calculate);
+  document.getElementById('btn-reset').addEventListener('click', function() {
+    document.getElementById('enc-results').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  function calculate() {
+    var rows = inputBody.querySelectorAll('tr');
+    if (!rows.length) { alert('Ajoutez des données avant de calculer.'); return; }
+
+    var data = [];
+    rows.forEach(function(row) {
+      var i = row.id.replace('row-', '');
+      var nameEl = document.getElementById('name-' + i);
+      data.push({
+        name: nameEl ? nameEl.value : ('S'+i),
+        mass: gv('mass-'+i), mms: gv('mms-'+i),
+        dx: gv('dx-'+i), thx: gv('thx-'+i),
+        dy: gv('dy-'+i), thy: gv('thy-'+i), thz: gv('thz-'+i)
+      });
+    });
+
+    var computed = [];
+    for (var i = 0; i < data.length; i++) {
+      var d = data[i], next = i+1 < data.length ? data[i+1] : null;
+      var Ddx  = next ? d.dx  - next.dx  : NaN;
+      var Dthx = next ? d.thx - next.thx : NaN;
+      var Ddy  = next ? d.dy  - next.dy  : NaN;
+      var Dthy = next ? d.thy - next.thy : NaN;
+      var Dthz = next ? d.thz - next.thz : NaN;
+      var e0x = (!isNaN(Dthy)&&!isNaN(Dthz)&&Dthz!==0) ? -Dthy/Dthz : NaN;
+      var e0y = (!isNaN(Dthx)&&!isNaN(Dthz)&&Dthz!==0) ?  Dthx/Dthz : NaN;
+      var Ddx_C = (!isNaN(Ddx)&&!isNaN(Dthx)&&!isNaN(e0y)) ? Ddx-(Dthx*e0y) : NaN;
+      var Ddy_C = (!isNaN(Ddy)&&!isNaN(Dthy)&&!isNaN(e0x)) ? Ddy-(-Dthy*e0x) : NaN;
+      var Ls  = (!isNaN(d.mms)&&!isNaN(d.mass)&&d.mass!==0) ? Math.sqrt(d.mms*1e3/d.mass) : NaN;
+      var rx  = (!isNaN(Ddy_C)&&!isNaN(Dthz)&&Dthz!==0) ? Math.sqrt(Math.abs(Ddy_C)*1e-3/Math.abs(Dthz)) : NaN;
+      var ry  = (!isNaN(Ddx_C)&&!isNaN(Dthz)&&Dthz!==0) ? Math.sqrt(Math.abs(Ddx_C)*1e-3/Math.abs(Dthz)) : NaN;
+      var rEx = (!isNaN(e0x)&&!isNaN(rx)&&rx!==0) ? Math.abs(e0x)/(0.3*rx) : NaN;
+      var rEy = (!isNaN(e0y)&&!isNaN(ry)&&ry!==0) ? Math.abs(e0y)/(0.3*ry) : NaN;
+      var rLx = (!isNaN(Ls)&&!isNaN(rx)&&rx!==0) ? Ls/rx : NaN;
+      var rLy = (!isNaN(Ls)&&!isNaN(ry)&&ry!==0) ? Ls/ry : NaN;
+      computed.push({ name:d.name, Ddx,Dthx,Ddy,Dthy,Dthz,e0x,e0y,Ddx_C,Ddy_C,Ls,rx,ry,rEx,rEy,rLx,rLy });
+    }
+
+    // Intermediate table (hidden in details)
+    var ih = '';
+    computed.forEach(function(c) {
+      ih += '<tr><td class="story-cell">'+c.name+'</td>'+
+        '<td>'+f(c.Ddx)+'</td><td>'+f(c.Dthx)+'</td>'+
+        '<td>'+f(c.Ddy)+'</td><td>'+f(c.Dthy)+'</td><td>'+f(c.Dthz)+'</td>'+
+        '<td>'+f(c.e0x)+'</td><td>'+f(c.e0y)+'</td>'+
+        '<td>'+f(c.Ddx_C)+'</td><td>'+f(c.Ddy_C)+'</td>'+
+        '<td>'+f(c.Ls)+'</td><td>'+f(c.rx)+'</td><td>'+f(c.ry)+'</td></tr>';
+    });
+    document.getElementById('inter-body').innerHTML = ih;
+
+    // Ratio table (hidden in details) + max
+    var rh = '', maxEx=0, maxEy=0, maxLx=0, maxLy=0;
+    computed.forEach(function(c) {
+      if (!isNaN(c.rEx)&&isFinite(c.rEx)) maxEx=Math.max(maxEx,c.rEx);
+      if (!isNaN(c.rEy)&&isFinite(c.rEy)) maxEy=Math.max(maxEy,c.rEy);
+      if (!isNaN(c.rLx)&&isFinite(c.rLx)) maxLx=Math.max(maxLx,c.rLx);
+      if (!isNaN(c.rLy)&&isFinite(c.rLy)) maxLy=Math.max(maxLy,c.rLy);
+      rh += '<tr><td class="story-cell">'+c.name+'</td>'+
+        '<td class="'+vc(c.rEx)+'">'+f(c.rEx)+'</td>'+
+        '<td class="'+vc(c.rEy)+'">'+f(c.rEy)+'</td>'+
+        '<td class="'+vc(c.rLx)+'">'+f(c.rLx)+'</td>'+
+        '<td class="'+vc(c.rLy)+'">'+f(c.rLy)+'</td></tr>';
+    });
+    document.getElementById('ratio-body').innerHTML = rh;
+
+    // Max value cards
+    function card(label, val, isKey) {
+      var ok = val <= 1;
+      return '<div class="maxval-card '+(isKey?(ok?'ok':'fail'):'')+'">' +
+        '<div class="mv-label">'+label+'</div>'+
+        '<div class="mv-num" style="color:'+(ok?'var(--success)':'var(--danger)')+'">'+val.toFixed(4)+'</div>'+
+        '<div class="mv-limit">Limite : 1.0000</div>'+
+        '<div class="mv-status" style="color:'+(ok?'var(--success)':'var(--danger)')+'">'+
+          (ok?'✓ VÉRIFIÉ':'✗ NON VÉRIFIÉ')+'</div></div>';
+    }
+    document.getElementById('maxvals-grid').innerHTML =
+      card('Max |e₀ₓ|/0.3·rₓ',maxEx,false)+card('Max |e₀ᵧ|/0.3·rᵧ',maxEy,false)+
+      card('Max Ls/rₓ',maxLx,true)+card('Max Ls/rᵧ',maxLy,true);
+
+    var condEx=maxEx<=1, condEy=maxEy<=1, condLx=maxLx<=1, condLy=maxLy<=1;
+    var isNoyau = !(condLx && condLy);
+
+    function concl(title, ok, tok, tfail) {
+      return '<div class="concl-card" style="border-color:'+(ok?'rgba(16,185,129,.3)':'rgba(239,68,68,.3)')+'">' +
+        '<div class="concl-title">'+title+'</div>'+
+        '<div class="concl-text" style="color:'+(ok?'var(--success)':'var(--danger)')+'">'+
+          (ok?tok:tfail)+'</div></div>';
+    }
+    document.getElementById('concls-grid').innerHTML =
+      concl('Excentricité X (éq.3.24)',condEx,'Condition vérifiée pour le sens x.','Condition non vérifiée pour le sens x.')+
+      concl('Excentricité Y (éq.3.24)',condEy,'Condition vérifiée pour le sens y.','Condition non vérifiée pour le sens y.')+
+      concl('Rayon de torsion X (éq.3.25)',condLx,'Condition vérifiée pour le sens x.','Condition non vérifiée pour le sens x.')+
+      concl('Rayon de torsion Y (éq.3.25)',condLy,'Condition vérifiée pour le sens y.','Condition non vérifiée pour le sens y.');
+
+    if (!isNoyau) {
+      document.getElementById('verdict-box').innerHTML =
+        '<div class="verdict ok"><div class="v-badge">✓ Conclusion finale</div>' +
+        '<div class="v-title">Le système n\'est pas classé comme Système 6</div>' +
+        '<div class="v-desc">Le coefficient de comportement R n\'est pas pénalisé.</div></div>';
+      document.getElementById('note-box').textContent = 'Les conditions sur le rayon de torsion (éq. 3.25) sont vérifiées dans les deux sens.';
+    } else {
+      document.getElementById('verdict-box').innerHTML =
+        '<div class="verdict fail"><div class="v-badge">✗ Conclusion finale</div>' +
+        '<div class="v-title">Le système est classé comme Système 6 — Effet Noyau</div>' +
+        '<div class="v-desc">Le coefficient de comportement R est pénalisé selon le RPA 2024.</div></div>';
+      document.getElementById('note-box').textContent = 'Action requise : redistribuer les voiles vers la périphérie du bâtiment.';
+    }
+
+    var res = document.getElementById('enc-results');
+    res.style.display = 'block';
+    res.classList.add('results-appear');
+    setTimeout(function(){ res.scrollIntoView({ behavior:'smooth', block:'start' }); }, 50);
+  }
+
+  // Seed data
+  var seed = [
+    { name:'Terrasse',  mass:248025, mms:13687.6, dx:12239,  thx:0.078,   dy:10955,  thy:-0.21,  thz:0.1604 },
+    { name:'3ème',      mass:277076, mms:16476.6, dx:9510.1, thx:0.06,    dy:8482.9, thy:-0.146, thz:0.1238 },
+    { name:'2ème',      mass:278917, mms:16516.1, dx:6298.9, thx:0.037,   dy:5608.1, thy:-0.082, thz:0.0814 },
+    { name:'1er',       mass:282298, mms:15541.4, dx:2850,   thx:0.007,   dy:2592.8, thy:-0.028, thz:0.037  },
+    { name:'Mezzanine', mass:132221, mms:3329.6,  dx:867.68, thx:-0.0008, dy:831.46, thy:-0.005, thz:0.0117 },
+  ];
+  seed.forEach(function(d){ addRow(d); });
+
+  buildColUI();
+
+  var seedFields = { story:'', mass:'', mms:'', dx:'', thx:'', dy:'', thy:'', thz:'' };
+  seed.forEach(function(d) {
+    seedFields.story += d.name+'\n'; seedFields.mass  += d.mass+'\n';
+    seedFields.mms   += d.mms+'\n';  seedFields.dx    += d.dx+'\n';
+    seedFields.thx   += d.thx+'\n';  seedFields.dy    += d.dy+'\n';
+    seedFields.thy   += d.thy+'\n';  seedFields.thz   += d.thz+'\n';
+  });
+  Object.keys(seedFields).forEach(function(k) {
+    var ta = document.getElementById('ta-'+k);
+    if (ta) {
+      ta.value = seedFields[k].trim();
+      var colIdx = COLS.findIndex(function(c){ return c.id===k; });
+      updatePreview(k, colIdx);
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
